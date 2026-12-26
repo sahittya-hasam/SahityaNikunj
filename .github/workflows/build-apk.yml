@@ -1,4 +1,4 @@
-name: Build Sahitya Nikunjo APK
+name: Build Sahitya Nikunj APK
 
 on:
   workflow_dispatch:
@@ -7,32 +7,45 @@ on:
       - 'SahityaNikunj.zip'
       - '.github/workflows/build-apk.yml'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Extract Android project
+        run: |
+          mkdir -p source
+          unzip -o SahityaNikunj.zip -d source
 
-      - name: Extract project
-        run: unzip -o SahityaNikunj.zip -d source
+      - name: Find Gradle project
+        run: |
+          PROJECT_DIR=$(dirname "$(find source -name settings.gradle -o -name settings.gradle.kts | head -n 1)")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Project found: $PROJECT_DIR"
 
       - name: Build APK
         run: |
-          PROJECT_DIR=$(dirname "$(find source -name settings.gradle -print -quit)")
-          gradle -p "$PROJECT_DIR" assembleDebug
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          name: Sahitya-Nikunjo-APK
-          path: source/**/app/build/outputs/apk/debug/app-debug.apk
+          name: Sahitya-Nikunj-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
